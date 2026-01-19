@@ -1,0 +1,45 @@
+# Git
+.git
+.gitignore
+.github
+
+# Documentation
+README.md
+CHANGELOG.md
+FIXES.md
+*.md
+
+# CI/CD
+.vscode
+.idea
+
+# Build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+__debug_bin*
+
+# Coverage
+*.coverprofile
+coverage.txt
+coverage.html
+
+# Dependency directories
+vendor/
+
+# Environment files (should be mounted at runtime)
+.env
+.env.*
+
+# Test files
+*_test.go
+
+# Temporary files
+*.tmp
+*.swp
+*.swo
+*~
