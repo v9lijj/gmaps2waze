@@ -1,55 +1,55 @@
-# Multi-stage build для минимального размера образа
-FROM golang:1.21-alpine AS builder
+# Multi-stage build for minimal image size
+FROM golang:1.23-alpine AS builder
 
-# Установка необходимых пакетов для сборки
+# Install build dependencies
 RUN apk add --no-cache git ca-certificates tzdata
 
-# Рабочая директория
+# Working directory
 WORKDIR /build
 
-# Копируем go.mod и go.sum для кеширования зависимостей
+# Copy go.mod and go.sum for dependency caching
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Копируем исходный код
+# Copy source code
 COPY . .
 
-# Сборка бинарника с оптимизацией
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+# Build optimized binary for target architecture
+RUN CGO_ENABLED=0 go build \
     -ldflags="-w -s" \
     -o gmaps2waze \
     ./cmd/gmaps2waze
 
-# Финальный образ на основе scratch (минимальный размер)
+# Final image based on Alpine (minimal size)
 FROM alpine:latest
 
-# Метаданные образа
+# Image metadata
 LABEL org.opencontainers.image.source="https://github.com/v9lijj/gmaps2waze"
 LABEL org.opencontainers.image.description="Telegram bot for converting Google Maps links to Waze"
 LABEL org.opencontainers.image.licenses="MIT"
 
-# Установка CA сертификатов для HTTPS
+# Install CA certificates for HTTPS
 RUN apk --no-cache add ca-certificates tzdata
 
-# Создание непривилегированного пользователя
+# Create non-privileged user
 RUN addgroup -g 1000 appuser && \
     adduser -D -u 1000 -G appuser appuser
 
-# Рабочая директория
+# Working directory
 WORKDIR /app
 
-# Копируем бинарник из builder
+# Copy binary from builder
 COPY --from=builder /build/gmaps2waze .
 
-# Права на выполнение
+# Set executable permissions
 RUN chmod +x gmaps2waze
 
-# Переключаемся на непривилегированного пользователя
+# Switch to non-privileged user
 USER appuser
 
-# Healthcheck (опционально, если добавите эндпоинт)
+# Healthcheck (optional, if you add an endpoint)
 # HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 #   CMD ["/app/gmaps2waze", "healthcheck"]
 
-# Запуск приложения
+# Run application
 ENTRYPOINT ["/app/gmaps2waze"]
