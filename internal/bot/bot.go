@@ -30,13 +30,13 @@ func extractURLs(msg *tgbotapi.Message) []string {
 	}
 
 	if len(urls) == 0 {
-		// Извлекаем URL из текста с помощью регулярного выражения
+		// Extract URL from text using regex
 		urlPattern := regexp.MustCompile(`https?://[^\s]+`)
 		matches := urlPattern.FindAllString(msg.Text, -1)
 		if len(matches) > 0 {
 			urls = append(urls, matches...)
 		} else {
-			// Если URL не найден, попробуем парсить весь текст (на случай, если это координаты)
+			// If no URL found, try parsing entire text (in case it's coordinates)
 			urls = append(urls, msg.Text)
 		}
 	}
@@ -45,33 +45,33 @@ func extractURLs(msg *tgbotapi.Message) []string {
 	return urls
 }
 
-// isPlainCoordinates проверяет, является ли текст просто координатами (не URL)
+// isPlainCoordinates checks if the text is plain coordinates (not a URL)
 func isPlainCoordinates(text string) bool {
 	text = strings.TrimSpace(text)
-	// Если начинается с http - это точно не просто координаты
+	// If starts with http - definitely not plain coordinates
 	if strings.HasPrefix(text, "http") {
 		return false
 	}
 
-	// Проверяем различные форматы координат:
-	// 1. Англо-американский формат с точкой: 34.7476624, 33.1588385
+	// Check various coordinate formats:
+	// 1. Anglo-American format with dot: 34.7476624, 33.1588385
 	coordPatternDot := regexp.MustCompile(`^-?\d+\.?\d*\s*,\s*-?\d+\.?\d*$`)
 	if coordPatternDot.MatchString(text) {
 		return true
 	}
 
-	// 2. Европейский формат с запятой и пробелом: 34,7476624, 33,1588385
-	// Разделяем по пробелу
+	// 2. European format with comma and space: 34,7476624, 33,1588385
+	// Split by space
 	spaceParts := strings.Fields(text)
 	if len(spaceParts) == 2 {
-		// Проверяем, что обе части похожи на координаты с запятой
+		// Check that both parts look like coordinates with comma
 		coordPartPattern := regexp.MustCompile(`^-?\d+,\d+,?$`)
 		if coordPartPattern.MatchString(spaceParts[0]) && coordPartPattern.MatchString(spaceParts[1]) {
 			return true
 		}
 	}
 
-	// 3. Европейский формат с точкой с запятой: 34,7476624; 33,1588385
+	// 3. European format with semicolon: 34,7476624; 33,1588385
 	if strings.Contains(text, ";") {
 		semiParts := strings.Split(text, ";")
 		if len(semiParts) == 2 {
@@ -115,19 +115,19 @@ func Run(token string) {
 			for _, raw := range extractURLs(update.Message) {
 				fmt.Println(raw)
 				if lat, lon, err := mapsparser.Parse(raw); err == nil {
-					// Проверяем, является ли входной текст просто координатами
+					// Check if input text is plain coordinates
 					if isPlainCoordinates(raw) {
-						// Если это просто координаты - отправляем обе ссылки
+						// If plain coordinates - send both links
 						gmapsURL := gmaps.BuildURL(lat, lon)
 						wazeURL := waze.BuildURL(lat, lon)
-						response := fmt.Sprintf("📍 Координаты: %s, %s\n\n"+
+						response := fmt.Sprintf("📍 Coordinates: %s, %s\n\n"+
 							"🗺 Google Maps:\n%s\n\n"+
 							"🚗 Waze:\n%s",
 							lat, lon, gmapsURL, wazeURL)
 						msg := tgbotapi.NewMessage(update.Message.Chat.ID, response)
 						bot.Send(msg)
 					} else {
-						// Если это Google Maps ссылка - конвертируем в Waze
+						// If Google Maps link - convert to Waze
 						wazeURL := waze.BuildURL(lat, lon)
 						msg := tgbotapi.NewMessage(update.Message.Chat.ID, wazeURL)
 						bot.Send(msg)
@@ -136,18 +136,18 @@ func Run(token string) {
 					break
 				}
 			}
-			// Если не удалось извлечь координаты, отправляем инструкцию
+			// If couldn't extract coordinates, send instructions
 			if !found && len(extractURLs(update.Message)) > 0 {
-				helpMsg := "❌ Не удалось извлечь координаты из ссылки.\n\n" +
-					"📍 Как получить ссылку с координатами:\n" +
-					"1. Откройте место в Google Maps\n" +
-					"2. Нажмите правой кнопкой на место\n" +
-					"3. Выберите \"Что здесь?\"\n" +
-					"4. Внизу появятся координаты - скопируйте их\n" +
-					"5. Или нажмите \"Поделиться\" и отправьте ссылку с координатами\n\n" +
-					"Примеры:\n" +
-					"• Ссылка: https://www.google.com/maps/@34.6716,33.0354,15z\n" +
-					"• Координаты: 34.6716, 33.0354"
+				helpMsg := "❌ Couldn't extract coordinates from the link.\n\n" +
+					"📍 How to get a link with coordinates:\n" +
+					"1. Open the location in Google Maps\n" +
+					"2. Right-click on the location\n" +
+					"3. Select \"What's here?\"\n" +
+					"4. Coordinates will appear at the bottom - copy them\n" +
+					"5. Or click \"Share\" and send a link with coordinates\n\n" +
+					"Examples:\n" +
+					"• Link: https://www.google.com/maps/@34.6716,33.0354,15z\n" +
+					"• Coordinates: 34.6716, 33.0354"
 				msg := tgbotapi.NewMessage(update.Message.Chat.ID, helpMsg)
 				bot.Send(msg)
 			}

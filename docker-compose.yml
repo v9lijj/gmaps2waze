@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  gmaps2waze:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gmaps2waze:local
+    container_name: gmaps2waze
+    restart: unless-stopped
+
+    # Передача переменных окружения
+    env_file:
+      - .env
+
+    # Или явно
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+
+    # Логирование
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Ограничения ресурсов
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+    # Healthcheck (если добавите эндпоинт)
+    # healthcheck:
+    #   test: ["CMD", "/app/gmaps2waze", "healthcheck"]
+    #   interval: 30s
+    #   timeout: 3s
+    #   retries: 3
+    #   start_period: 5s
+
+  # Опциональный сервис для мониторинга
+  # watchtower:
+  #   image: containrrr/watchtower
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #   command: --interval 3600 gmaps2waze
+  #   restart: unless-stopped

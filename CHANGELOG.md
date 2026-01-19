@@ -2,69 +2,69 @@
 
 ## [1.2.1] - 2026-01-19
 
-### 🆕 Добавлено
+### 🆕 Added
 
-- **Поддержка европейского формата координат**
-  - Запятая как десятичный разделитель: `34,7476624, 33,1588385`
-  - Точка с запятой как разделитель координат: `34,7476624; 33,1588385`
-  - Автоматическая нормализация формата
+- **European coordinate format support**
+  - Comma as decimal separator: `34,7476624, 33,1588385`
+  - Semicolon as coordinate separator: `34,7476624; 33,1588385`
+  - Automatic format normalization
 
-### 🐛 Исправлено
+### 🐛 Fixed
 
-- **Стандартизация вывода результатов**
-  - Проблема: Европейский и американский форматы координат выдавали разные результаты
-  - Решение: Улучшена функция `isPlainCoordinates()` для распознавания всех форматов
-  - Теперь оба формата (`34,7476624, 33,1588385` и `34.7476624, 33.1588385`) выдают обе ссылки
+- **Standardized output results**
+  - Problem: European and American coordinate formats produced different results
+  - Solution: Improved `isPlainCoordinates()` function to recognize all formats
+  - Now both formats (`34,7476624, 33,1588385` and `34.7476624, 33.1588385`) return both links
 
-### 🧪 Тесты
+### 🧪 Tests
 
-- **+5 новых тестов**
-  - Европейский формат с запятой (parser)
-  - Европейский формат с точкой с запятой (parser)
-  - Европейский формат с запятой (bot)
-  - Европейский формат с точкой с запятой (bot)
-  - Европейский формат с отрицательными координатами (bot)
-- **Всего: 34 теста** (было 29)
-- **Все тесты проходят успешно** ✅
+- **+5 new tests**
+  - European format with comma (parser)
+  - European format with semicolon (parser)
+  - European format with comma (bot)
+  - European format with semicolon (bot)
+  - European format with negative coordinates (bot)
+- **Total: 34 tests** (was 29)
+- **All tests passing** ✅
 
-### 🔧 Технические детали
+### 🔧 Technical Details
 
-**Измененные файлы:**
-- `internal/mapsparser/parser.go` - добавлена функция `normalizeCoordinate()`
-- `internal/mapsparser/parser_test.go` - добавлены тесты для европейского формата
-- `README.md` - обновлена документация
+**Modified files:**
+- `internal/mapsparser/parser.go` - added `normalizeCoordinate()` function
+- `internal/mapsparser/parser_test.go` - added tests for European format
+- `README.md` - updated documentation
 
-**Поддерживаемые форматы:**
+**Supported formats:**
 ```
-34.7476624, 33.1588385  ✅ (точка, пробел)
-34.7476624,33.1588385   ✅ (точка, без пробела)
-34,7476624, 33,1588385  ✅ (запятая, пробел) - НОВОЕ
-34,7476624; 33,1588385  ✅ (запятая, точка с запятой) - НОВОЕ
--33.8688, 151.2093      ✅ (отрицательные)
+34.7476624, 33.1588385  ✅ (dot, space)
+34.7476624,33.1588385   ✅ (dot, no space)
+34,7476624, 33,1588385  ✅ (comma, space) - NEW
+34,7476624; 33,1588385  ✅ (comma, semicolon) - NEW
+-33.8688, 151.2093      ✅ (negative)
 ```
 
 ---
 
 ## [1.2.0] - 2026-01-19
 
-### ⭐ Новая функциональность
+### ⭐ New Features
 
-#### Двусторонняя генерация ссылок
+#### Bidirectional Link Generation
 
-Теперь бот работает в **двух режимах**:
+The bot now works in **two modes**:
 
-**Режим 1: Google Maps → Waze** (как раньше)
+**Mode 1: Google Maps → Waze** (as before)
 ```
-Вход: https://www.google.com/maps?q=34.6716,33.0354
-Выход: https://waze.com/ul?ll=34.6716,33.0354&navigate=yes
+Input: https://www.google.com/maps?q=34.6716,33.0354
+Output: https://waze.com/ul?ll=34.6716,33.0354&navigate=yes
 ```
 
-**Режим 2: Координаты → Обе ссылки** (НОВОЕ!)
+**Mode 2: Coordinates → Both Links** (NEW!)
 ```
-Вход: 34.7476624, 33.1588385
+Input: 34.7476624, 33.1588385
 
-Выход:
-📍 Координаты: 34.7476624, 33.1588385
+Output:
+📍 Coordinates: 34.7476624, 33.1588385
 
 🗺 Google Maps:
 https://www.google.com/maps?q=34.7476624,33.1588385
@@ -73,93 +73,93 @@ https://www.google.com/maps?q=34.7476624,33.1588385
 https://waze.com/ul?ll=34.7476624,33.1588385&navigate=yes
 ```
 
-### 🆕 Добавлено
+### 🆕 Added
 
-- **Новый модуль `internal/gmaps`**
-  - Функция `BuildURL(lat, lon)` для генерации Google Maps ссылок
-  - Полное покрытие тестами (3 теста)
+- **New `internal/gmaps` module**
+  - `BuildURL(lat, lon)` function for generating Google Maps links
+  - Full test coverage (3 tests)
 
-- **Функция `isPlainCoordinates()`** в боте
-  - Автоматическое определение типа входных данных
-  - Различает URL от координат
-  - Поддерживает различные форматы координат:
-    - С пробелом: `34.7476624, 33.1588385`
-    - Без пробела: `34.7476624,33.1588385`
-    - Отрицательные: `-33.8688, 151.2093`
-    - С лишними пробелами: `  34.7476624  ,  33.1588385  `
+- **`isPlainCoordinates()` function** in bot
+  - Automatic input data type detection
+  - Distinguishes URLs from coordinates
+  - Supports various coordinate formats:
+    - With space: `34.7476624, 33.1588385`
+    - Without space: `34.7476624,33.1588385`
+    - Negative: `-33.8688, 151.2093`
+    - With extra spaces: `  34.7476624  ,  33.1588385  `
 
-- **Улучшенная логика ответов бота**
-  - Для координат: отправляет обе ссылки (Google Maps + Waze)
-  - Для Google Maps URL: отправляет только Waze ссылку
-  - Красивое форматирование с эмодзи
+- **Improved bot response logic**
+  - For coordinates: sends both links (Google Maps + Waze)
+  - For Google Maps URL: sends only Waze link
+  - Beautiful formatting with emojis
 
-### 🧪 Тесты
+### 🧪 Tests
 
-- **+10 новых тестов**
-  - 3 теста для `gmaps.BuildURL()`
-  - 7 тестов для `isPlainCoordinates()`
-- **Всего: 29 тестов** (было 17)
-- **Все тесты проходят успешно** ✅
+- **+10 new tests**
+  - 3 tests for `gmaps.BuildURL()`
+  - 7 tests for `isPlainCoordinates()`
+- **Total: 29 tests** (was 17)
+- **All tests passing** ✅
 
-### 📝 Документация
+### 📝 Documentation
 
-- Обновлен `README.md` с описанием нового режима
-- Добавлены примеры использования обоих режимов
-- Обновлена структура проекта
-- Обновлен алгоритм работы
+- Updated `README.md` with new mode description
+- Added usage examples for both modes
+- Updated project structure
+- Updated workflow algorithm
 
-### 🔧 Технические детали
+### 🔧 Technical Details
 
-**Измененные файлы:**
-- `internal/bot/bot.go` - добавлена логика определения типа входных данных
-- `internal/bot/bot_test.go` - добавлены тесты для `isPlainCoordinates`
-- `README.md` - обновлена документация
+**Modified files:**
+- `internal/bot/bot.go` - added input data type detection logic
+- `internal/bot/bot_test.go` - added tests for `isPlainCoordinates`
+- `README.md` - updated documentation
 
-**Новые файлы:**
-- `internal/gmaps/gmaps.go` - модуль генерации Google Maps ссылок
-- `internal/gmaps/gmaps_test.go` - тесты для Google Maps модуля
-- `CHANGELOG.md` - этот файл
+**New files:**
+- `internal/gmaps/gmaps.go` - Google Maps link generation module
+- `internal/gmaps/gmaps_test.go` - tests for Google Maps module
+- `CHANGELOG.md` - this file
 
-### 📊 Статистика
+### 📊 Statistics
 
 ```
-Строк кода: +150
-Тестов: +10
-Модулей: +1
-Режимов работы: 2
+Lines of code: +150
+Tests: +10
+Modules: +1
+Operating modes: 2
 ```
 
 ---
 
 ## [1.1.0] - 2026-01-19
 
-### 🐛 Исправления
+### 🐛 Fixes
 
-1. **Валидация координат vs адресов**
-   - Проблема: Парсер извлекал адреса, принимая их за координаты
-   - Решение: Добавлена функция `isValidCoordinate()` для проверки
+1. **Coordinate vs address validation**
+   - Problem: Parser extracted addresses thinking they were coordinates
+   - Solution: Added `isValidCoordinate()` function for validation
 
-2. **Поддержка параметра `query`**
-   - Проблема: Не работали ссылки с `?query=lat,lon`
-   - Решение: Добавлена проверка обоих параметров `q` и `query`
+2. **Support for `query` parameter**
+   - Problem: Links with `?query=lat,lon` didn't work
+   - Solution: Added check for both `q` and `query` parameters
 
-3. **Обработка ошибок**
-   - Добавлены понятные инструкции для пользователя
-   - Улучшены сообщения об ошибках
+3. **Error handling**
+   - Added clear instructions for users
+   - Improved error messages
 
-### 🆕 Добавлено
+### 🆕 Added
 
-- Поддержка координат текстом (без URL)
-- Валидация формата координат
-- Расширенные тесты (16 тестов)
+- Support for coordinates as text (without URL)
+- Coordinate format validation
+- Extended tests (16 tests)
 
 ---
 
 ## [1.0.0] - 2025-06-20
 
-### 🎉 Первый релиз
+### 🎉 First Release
 
-- Базовая конвертация Google Maps → Waze
-- Поддержка основных форматов Google Maps URL
-- Telegram бот интерфейс
-- Тесты для основной функциональности
+- Basic Google Maps → Waze conversion
+- Support for main Google Maps URL formats
+- Telegram bot interface
+- Tests for core functionality

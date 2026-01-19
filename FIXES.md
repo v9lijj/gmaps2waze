@@ -1,28 +1,28 @@
-# Сводка исправлений - Google Maps to Waze Bot
+# Bug Fixes Summary - Google Maps to Waze Bot
 
-Дата: 19 января 2026 г.
+Date: January 19, 2026
 
-## Обнаруженные и исправленные ошибки
+## Discovered and Fixed Issues
 
 ---
 
-## ОБНОВЛЕНИЕ 2 (19 января 2026 г.)
+## UPDATE 2 (January 19, 2026)
 
-### 3. ❌ Извлечение адресов вместо координат
+### 3. ❌ Address Extraction Instead of Coordinates
 
-**Проблема:**
-Парсер извлекал адреса из параметра `q`, принимая их за координаты. Это приводило к созданию невалидных Waze ссылок.
+**Problem:**
+Parser extracted addresses from the `q` parameter, treating them as coordinates. This led to invalid Waze links.
 
-**Пример проблемного поведения:**
+**Example of problematic behavior:**
 ```
-Входная ссылка: https://maps.app.goo.gl/4jMTgXKsEdk5WJ9fA?g_st=ipc
-Расширенный URL: ?q=Sea+Breeze+2,+Alkinoou+14,+Germasogeia+4046,+Кипр
-Извлеченные "координаты": lat=Sea Breeze 2, lon=Alkinoou 14
-Waze ссылка: https://waze.com/ul?ll=Sea Breeze 2,Alkinoou 14&navigate=yes ❌ НЕВАЛИДНАЯ
+Input link: https://maps.app.goo.gl/4jMTgXKsEdk5WJ9fA?g_st=ipc
+Expanded URL: ?q=Sea+Breeze+2,+Alkinoou+14,+Germasogeia+4046,+Cyprus
+Extracted "coordinates": lat=Sea Breeze 2, lon=Alkinoou 14
+Waze link: https://waze.com/ul?ll=Sea Breeze 2,Alkinoou 14&navigate=yes ❌ INVALID
 ```
 
-**Решение:**
-Добавлена валидация координат — проверка, что извлеченные значения являются числами:
+**Solution:**
+Added coordinate validation - checking that extracted values are numbers:
 
 ```go
 func isValidCoordinate(s string) bool {
@@ -31,33 +31,33 @@ func isValidCoordinate(s string) bool {
     return err == nil
 }
 
-// В коде парсинга:
+// In parsing code:
 if isValidCoordinate(lat) && isValidCoordinate(lon) {
     return lat, lon, nil
 }
 ```
 
-**Статус:** ✅ Исправлено
+**Status:** ✅ Fixed
 
 ---
 
-### 4. ✨ Добавлена поддержка координат текстом
+### 4. ✨ Added Plain Text Coordinate Support
 
-**Новая функциональность:**
-Теперь пользователи могут отправлять координаты просто текстом, без ссылки.
+**New Functionality:**
+Users can now send coordinates as plain text, without a link.
 
-**Примеры:**
+**Examples:**
 ```
-Вход: 34.6716201, 33.0354835
-Выход: https://waze.com/ul?ll=34.6716201,33.0354835&navigate=yes
+Input: 34.6716201, 33.0354835
+Output: https://waze.com/ul?ll=34.6716201,33.0354835&navigate=yes
 
-Вход: 55.755826,37.617300
-Выход: https://waze.com/ul?ll=55.755826,37.617300&navigate=yes
+Input: 55.755826,37.617300
+Output: https://waze.com/ul?ll=55.755826,37.617300&navigate=yes
 ```
 
-**Реализация:**
+**Implementation:**
 ```go
-// Проверяем, может быть это просто координаты в формате "lat, lon"
+// Check if it's plain coordinates in "lat, lon" format
 if !strings.HasPrefix(rawURL, "http") {
     parts := strings.Split(rawURL, ",")
     if len(parts) == 2 {
@@ -69,93 +69,93 @@ if !strings.HasPrefix(rawURL, "http") {
 }
 ```
 
-**Статус:** ✅ Добавлено
+**Status:** ✅ Added
 
 ---
 
-### 5. 📝 Улучшена обработка ошибок в боте
+### 5. 📝 Improved Bot Error Handling
 
-**Проблема:**
-Когда парсер не мог извлечь координаты, бот просто игнорировал сообщение, оставляя пользователя в недоумении.
+**Problem:**
+When parser couldn't extract coordinates, bot silently ignored the message, leaving user confused.
 
-**Решение:**
-Добавлено понятное сообщение с инструкцией для пользователя:
+**Solution:**
+Added clear message with instructions:
 
 ```
-❌ Не удалось извлечь координаты из ссылки.
+❌ Couldn't extract coordinates from link.
 
-📍 Как получить ссылку с координатами:
-1. Откройте место в Google Maps
-2. Нажмите правой кнопкой на место
-3. Выберите "Что здесь?"
-4. Внизу появятся координаты - скопируйте их
-5. Или нажмите "Поделиться" и отправьте ссылку с координатами
+📍 How to get link with coordinates:
+1. Open location in Google Maps
+2. Right-click on location
+3. Select "What's here?"
+4. Coordinates will appear at bottom - copy them
+5. Or click "Share" and send link with coordinates
 
-Пример правильной ссылки:
+Example of correct link:
 https://www.google.com/maps/@34.6716,33.0354,15z
 ```
 
-**Файл:** `internal/bot/bot.go`
-**Статус:** ✅ Исправлено
+**File:** `internal/bot/bot.go`
+**Status:** ✅ Fixed
 
 ---
 
-## ОБНОВЛЕНИЕ 1 (19 января 2026 г.)
+## UPDATE 1 (January 19, 2026)
 
-### 1. ❌ Ошибка извлечения URL из сообщений
+### 1. ❌ URL Extraction from Messages Error
 
-**Проблема:**
-Функция `extractURLs` в `internal/bot/bot.go` неправильно обрабатывала URL, отправленные как обычный текст (без форматирования Telegram). Вместо извлечения URL из текста, функция возвращала всё сообщение целиком.
+**Problem:**
+`extractURLs` function in `internal/bot/bot.go` incorrectly handled URLs sent as plain text (without Telegram formatting). Instead of extracting URL from text, function returned entire message.
 
-**Пример проблемного поведения:**
+**Example of problematic behavior:**
 ```
-Входное сообщение: "Check this link: https://example.com"
-Ожидаемый результат: ["https://example.com"]
-Фактический результат: ["Check this link: https://example.com"]
+Input message: "Check this link: https://example.com"
+Expected result: ["https://example.com"]
+Actual result: ["Check this link: https://example.com"]
 ```
 
-**Решение:**
-Добавлено использование регулярного выражения для извлечения URL из текста:
+**Solution:**
+Added regex for URL extraction from text:
 ```go
 if len(urls) == 0 {
-    // Извлекаем URL из текста с помощью регулярного выражения
+    // Extract URL from text using regex
     urlPattern := regexp.MustCompile(`https?://[^\s]+`)
     matches := urlPattern.FindAllString(msg.Text, -1)
     if len(matches) > 0 {
         urls = append(urls, matches...)
     } else {
-        // Если URL не найден, попробуем парсить весь текст
+        // If no URL found, try parsing entire text
         urls = append(urls, msg.Text)
     }
 }
 ```
 
-**Файл:** `internal/bot/bot.go`
-**Строки:** 15-35
-**Статус:** ✅ Исправлено
+**File:** `internal/bot/bot.go`
+**Lines:** 15-35
+**Status:** ✅ Fixed
 
 ---
 
-### 2. ❌ Отсутствие поддержки параметра `query` в Google Maps URL
+### 2. ❌ Missing `query` Parameter Support in Google Maps URLs
 
-**Проблема:**
-Парсер `internal/mapsparser/parser.go` не обрабатывал Google Maps URL с параметром `query` (Search API формат). Поддерживался только параметр `q`.
+**Problem:**
+Parser `internal/mapsparser/parser.go` didn't handle Google Maps URLs with `query` parameter (Search API format). Only `q` parameter was supported.
 
-**Примеры неработающих URL:**
+**Examples of non-working URLs:**
 ```
 https://www.google.com/maps/search/?api=1&query=51.5074,-0.1278
 https://maps.google.com/?query=48.8566,2.3522
 ```
 
-**Ошибка:**
+**Error:**
 ```
-Не удалось извлечь координаты из URL: https://www.google.com/maps/search/?api=1&query=51.5074,-0.1278
+Couldn't extract coordinates from URL: https://www.google.com/maps/search/?api=1&query=51.5074,-0.1278
 ```
 
-**Решение:**
-Добавлена проверка обоих параметров `q` и `query`:
+**Solution:**
+Added check for both `q` and `query` parameters:
 ```go
-// Проверяем параметры q и query
+// Check q and query parameters
 queryParam := u.Query().Get("q")
 if queryParam == "" {
     queryParam = u.Query().Get("query")
@@ -164,194 +164,194 @@ if queryParam != "" {
     parts := strings.Split(queryParam, ",")
     if len(parts) >= 2 {
         lat, lon = strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
-        fmt.Printf("Координаты из query параметра: lat=%s, lon=%s\n", lat, lon)
+        fmt.Printf("Coordinates from query parameter: lat=%s, lon=%s\n", lat, lon)
         return lat, lon, nil
     }
 }
 ```
 
-**Файл:** `internal/mapsparser/parser.go`
-**Строки:** 46-58
-**Статус:** ✅ Исправлено
+**File:** `internal/mapsparser/parser.go`
+**Lines:** 46-58
+**Status:** ✅ Fixed
 
 ---
 
-## Улучшения тестирования
+## Testing Improvements
 
-### Расширенный набор тестов для парсера
+### Extended Parser Test Suite
 
-Добавлены новые тестовые случаи в `internal/mapsparser/parser_test.go`:
+Added new test cases in `internal/mapsparser/parser_test.go`:
 
-1. **@ координаты без точного совпадения**
+1. **@ coordinates without exact match**
    ```
    https://www.google.com/maps/@55.755826,37.617300,15z
    ```
 
-2. **Search API формат**
+2. **Search API format**
    ```
    https://www.google.com/maps/search/?api=1&query=51.5074,-0.1278
    ```
 
-3. **maps.google.com с параметром q**
+3. **maps.google.com with q parameter**
    ```
    https://maps.google.com/maps?q=48.8566,2.3522
    ```
 
-4. **Отрицательные координаты**
+4. **Negative coordinates**
    ```
    https://www.google.com/maps?q=-33.8688,151.2093
    ```
 
-**Файл:** `internal/mapsparser/parser_test.go`
-**Статус:** ✅ Добавлено
+**File:** `internal/mapsparser/parser_test.go`
+**Status:** ✅ Added
 
 ---
 
-## Результаты тестирования
+## Test Results
 
-### До исправлений (первая версия):
+### Before fixes:
 ```
 FAIL	github.com/v9lijj/gmaps2waze/internal/bot
 FAIL	github.com/v9lijj/gmaps2waze/internal/mapsparser
 ```
 
-### После первого исправления:
+### After fixes (v1.1):
 ```
 PASS	ok  	github.com/v9lijj/gmaps2waze/internal/bot
 PASS	ok  	github.com/v9lijj/gmaps2waze/internal/mapsparser
 PASS	ok  	github.com/v9lijj/gmaps2waze/internal/waze
 ```
-13 из 13 тестов проходят успешно ✅
+All tests (13 of 13) passing ✅
 
-### После второго исправления (валидация координат):
+### After second fix (coordinate validation):
 ```
 PASS	ok  	github.com/v9lijj/gmaps2waze/internal/bot
-PASS	ok  	github.com/v9lijj/gmaps2waze/internal/mapsparser (11 тестов)
+PASS	ok  	github.com/v9lijj/gmaps2waze/internal/mapsparser (11 tests)
 PASS	ok  	github.com/v9lijj/gmaps2waze/internal/waze
 ```
-16 из 16 тестов проходят успешно ✅
+All tests (16 of 16) passing ✅
 
-**Новые тесты:**
-- ✅ Валидация координат vs адресов
-- ✅ Парсинг координат из текста
-- ✅ Парсинг координат без пробелов
+**New tests:**
+- ✅ Coordinate vs address validation
+- ✅ Plain text coordinate parsing
+- ✅ No-space coordinate parsing
 
 ---
 
-## Поддерживаемые форматы Google Maps (проверено)
+## Supported Google Maps Formats (Verified)
 
-| Формат | Пример | Статус |
-|--------|--------|--------|
-| Query параметр `q` | `https://www.google.com/maps?q=34.67,33.03` | ✅ |
-| Query параметр `query` | `https://www.google.com/maps/search/?api=1&query=51.50,-0.12` | ✅ |
-| Короткие ссылки (с координатами) | `https://maps.app.goo.gl/xxxxx` → координаты | ✅ |
-| Короткие ссылки (с адресом) | `https://maps.app.goo.gl/xxxxx` → адрес | ⚠️ Требует координаты |
-| @ координаты | `https://www.google.com/maps/@55.75,37.61,15z` | ✅ |
-| Place с !8m2!3d!4d | `https://www.google.com/maps/place/Name/@...!8m2!3d34.67!4d33.03` | ✅ |
-| Отрицательные координаты | `https://www.google.com/maps?q=-33.86,151.20` | ✅ |
+| Format | Example | Status |
+|--------|---------|--------|
+| Query parameter `q` | `https://www.google.com/maps?q=34.67,33.03` | ✅ |
+| Query parameter `query` | `https://www.google.com/maps/search/?api=1&query=51.50,-0.12` | ✅ |
+| Short links (with coordinates) | `https://maps.app.goo.gl/xxxxx` → coordinates | ✅ |
+| Short links (with address) | `https://maps.app.goo.gl/xxxxx` → address | ⚠️ Requires coordinates |
+| @ coordinates | `https://www.google.com/maps/@55.75,37.61,15z` | ✅ |
+| Place with !8m2!3d!4d | `https://www.google.com/maps/place/Name/@...!8m2!3d34.67!4d33.03` | ✅ |
+| Negative coordinates | `https://www.google.com/maps?q=-33.86,151.20` | ✅ |
 | maps.google.com | `https://maps.google.com/maps?q=48.85,2.35` | ✅ |
 | /place/lat,lon | `https://www.google.com/maps/place/34.67,33.03` | ✅ |
 | /search/lat,lon | `https://www.google.com/maps/search/34.67,33.03` | ✅ |
-| **Координаты текстом** | `34.6716201, 33.0354835` | ✅ **НОВОЕ** |
-| **Координаты без пробелов** | `55.755826,37.617300` | ✅ **НОВОЕ** |
-| Адреса в параметре q | `?q=Sea+Breeze+2,+Alkinoou+14` | ⚠️ Отклоняется с инструкцией |
+| **Plain text coordinates** | `34.6716201, 33.0354835` | ✅ **NEW** |
+| **No-space coordinates** | `55.755826,37.617300` | ✅ **NEW** |
+| Addresses in q parameter | `?q=Sea+Breeze+2,+Alkinoou+14` | ⚠️ Rejected with instructions |
 
 ---
 
-## Проверка работы конвертации
+## Conversion Examples
 
-### Примеры успешной конвертации:
+### Successful conversions:
 
-**Вход:**
+**Input:**
 ```
 https://www.google.com/maps?q=55.755826,37.617300
 ```
 
-**Выход:**
+**Output:**
 ```
 https://waze.com/ul?ll=55.755826,37.617300&navigate=yes
 ```
 
 ---
 
-**Вход:**
+**Input:**
 ```
 https://www.google.com/maps/search/?api=1&query=51.5074,-0.1278
 ```
 
-**Выход:**
+**Output:**
 ```
 https://waze.com/ul?ll=51.5074,-0.1278&navigate=yes
 ```
 
 ---
 
-**Вход:**
+**Input:**
 ```
 https://maps.app.goo.gl/F6X1mF216G1kbuWy7
 ```
 
-**Выход:**
+**Output:**
 ```
 https://waze.com/ul?ll=34.7040502,33.0807065&navigate=yes
 ```
 
 ---
 
-## Файлы изменений
+## Modified Files
 
-1. `internal/bot/bot.go` - исправлена функция `extractURLs`
-2. `internal/mapsparser/parser.go` - добавлена поддержка параметра `query`
-3. `internal/mapsparser/parser_test.go` - расширены тесты
-4. `README.md` - обновлена документация
-
----
-
-## Заключение
-
-Все обнаруженные ошибки в части перевода координат из Google Maps в Waze успешно исправлены. Бот теперь корректно:
-
-✅ Извлекает URL из текстовых сообщений
-✅ Поддерживает все основные форматы Google Maps URL
-✅ Правильно обрабатывает отрицательные координаты
-✅ Корректно формирует Waze ссылки для навигации
-✅ **Валидирует координаты vs адреса**
-✅ **Принимает координаты текстом**
-✅ **Отправляет понятные инструкции при ошибках**
-
-Протестировано на **16 различных сценариях использования**.
+1. `internal/bot/bot.go` - fixed `extractURLs` function
+2. `internal/mapsparser/parser.go` - added `query` parameter support
+3. `internal/mapsparser/parser_test.go` - extended tests
+4. `README.md` - updated documentation
 
 ---
 
-## Примеры работы после исправлений
+## Conclusion
 
-### ✅ Успешные случаи:
+All discovered bugs in coordinate conversion from Google Maps to Waze have been successfully fixed. Bot now correctly:
 
-**1. Ссылка с координатами:**
+✅ Extracts URLs from text messages
+✅ Supports all major Google Maps URL formats
+✅ Properly handles negative coordinates
+✅ Correctly generates Waze links for navigation
+✅ **Validates coordinates vs addresses**
+✅ **Accepts coordinates as plain text**
+✅ **Sends clear instructions on errors**
+
+Tested on **16 different usage scenarios**.
+
+---
+
+## Working Examples After Fixes
+
+### ✅ Successful Cases:
+
+**1. Link with coordinates:**
 ```
-Вход: https://www.google.com/maps?q=34.6716201,33.0354835
-Выход: https://waze.com/ul?ll=34.6716201,33.0354835&navigate=yes
+Input: https://www.google.com/maps?q=34.6716201,33.0354835
+Output: https://waze.com/ul?ll=34.6716201,33.0354835&navigate=yes
 ```
 
-**2. Координаты текстом:**
+**2. Plain text coordinates:**
 ```
-Вход: 34.6716201, 33.0354835
-Выход: https://waze.com/ul?ll=34.6716201,33.0354835&navigate=yes
-```
-
-**3. Короткая ссылка с координатами:**
-```
-Вход: https://maps.app.goo.gl/F6X1mF216G1kbuWy7
-Выход: https://waze.com/ul?ll=34.7040502,33.0807065&navigate=yes
+Input: 34.6716201, 33.0354835
+Output: https://waze.com/ul?ll=34.6716201,33.0354835&navigate=yes
 ```
 
-### ⚠️ Обработка ошибок:
-
-**Ссылка с адресом (без координат):**
+**3. Short link with coordinates:**
 ```
-Вход: https://maps.app.goo.gl/4jMTgXKsEdk5WJ9fA?g_st=ipc
-Парсер: "Параметр q/query содержит адрес, а не координаты: Sea Breeze 2, Alkinoou 14"
-Бот отправляет пользователю инструкцию:
-  ❌ Не удалось извлечь координаты из ссылки.
-  📍 Как получить ссылку с координатами...
+Input: https://maps.app.goo.gl/F6X1mF216G1kbuWy7
+Output: https://waze.com/ul?ll=34.7040502,33.0807065&navigate=yes
+```
+
+### ⚠️ Error Handling:
+
+**Link with address (no coordinates):**
+```
+Input: https://maps.app.goo.gl/4jMTgXKsEdk5WJ9fA?g_st=ipc
+Parser: "Parameter q/query contains address, not coordinates: Sea Breeze 2, Alkinoou 14"
+Bot sends user instructions:
+  ❌ Couldn't extract coordinates from link.
+  📍 How to get link with coordinates...
 ```
