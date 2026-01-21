@@ -125,12 +125,16 @@ func Run(token string) {
 							"🚗 Waze:\n%s",
 							lat, lon, gmapsURL, wazeURL)
 						msg := tgbotapi.NewMessage(update.Message.Chat.ID, response)
-						bot.Send(msg)
+						if _, err := bot.Send(msg); err != nil {
+							log.Printf("Failed to send message: %v", err)
+						}
 					} else {
 						// If Google Maps link - convert to Waze
 						wazeURL := waze.BuildURL(lat, lon)
 						msg := tgbotapi.NewMessage(update.Message.Chat.ID, wazeURL)
-						bot.Send(msg)
+						if _, err := bot.Send(msg); err != nil {
+							log.Printf("Failed to send message: %v", err)
+						}
 					}
 					found = true
 					break
@@ -149,7 +153,9 @@ func Run(token string) {
 					"• Link: https://www.google.com/maps/@34.6716,33.0354,15z\n" +
 					"• Coordinates: 34.6716, 33.0354"
 				msg := tgbotapi.NewMessage(update.Message.Chat.ID, helpMsg)
-				bot.Send(msg)
+				if _, err := bot.Send(msg); err != nil {
+					log.Printf("Failed to send message: %v", err)
+				}
 			}
 		}
 	}
