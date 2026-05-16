@@ -17,6 +17,8 @@ The bot accepts Google Maps links and automatically converts them to Waze links 
 - ✅ Place with exact coordinates: `https://www.google.com/maps/place/Name/@lat,lon,...!8m2!3d!4d`
 - ✅ Negative coordinates: `https://www.google.com/maps?q=-33.8688,151.2093`
 - ✅ Various domains: `maps.google.com`, `www.google.com/maps`
+- ✅ **Place links without coordinates** (e.g. `/maps/place/Bubble+Park`) — resolved via Google Geocoding API
+- ✅ **Plain-text addresses** (e.g. `Sea Breeze 2, Alkinoou 14`) — resolved via Google Geocoding API
 
 ## Installation and Running
 
@@ -105,16 +107,53 @@ https://waze.com/ul?ll=34.7476624,33.1588385&navigate=yes
   - `34,7476624, 33,1588385` ✅
   - `34,7476624; 33,1588385` ✅
 
-### ⚠️ Important: Links with Addresses
+### 🔍 Mode 3: Place Names & Addresses (NEW!)
 
-If you send a Google Maps link with an **address** (e.g., `https://maps.app.goo.gl/xxxxx` that expands to an address), the bot won't be able to extract coordinates and will send you instructions.
+If you send a Google Maps link that points to a place by name (e.g. `/maps/place/Bubble+Park`), or simply paste an address in chat, the bot uses the **Google Geocoding API** to resolve it into coordinates.
 
-**How to get coordinates from Google Maps:**
-1. Open the desired location in Google Maps
-2. **Right-click** on the location
-3. Select **"What's here?"**
-4. Coordinates will appear at the bottom — copy and send them to the bot
-5. Or send a link that contains coordinates in the URL
+**Example:**
+
+```text
+You send: https://www.google.com/maps/place/Bubble+Park
+You get:
+🔍 Resolved: Bubble Park
+
+🚗 Waze:
+https://waze.com/ul?ll=34.6716,33.0354&navigate=yes
+```
+
+Requires `GOOGLE_API_KEY` to be configured. Without the key the bot still works for coordinate-bearing links — it just can't resolve names.
+
+#### Setting up Google Geocoding API
+
+1. Open [Google Cloud Console → Maps Platform](https://console.cloud.google.com/google/maps-apis)
+2. Enable **Geocoding API**
+3. Create an API key
+4. **Restrict the key** (recommended): API → only Geocoding API; Application → your server's IP
+5. Set `GOOGLE_API_KEY` in `.env`
+6. (Optional) Set `GEOCODER_LANGUAGE` and `GEOCODER_REGION` to bias results
+
+**Pricing:** Geocoding API gives 10 000 free requests per month. For personal use this is effectively free. The bot caches results in memory to minimize duplicate calls.
+
+### 🔒 Restricting Access (NEW!)
+
+For personal bots you almost certainly want to lock down who can use it — both for privacy and to protect your Geocoding API quota.
+
+Set `ALLOWED_USER_IDS` in `.env` (comma-separated Telegram user IDs):
+
+```env
+ALLOWED_USER_IDS=41928771,123456789
+```
+
+Empty value means "anyone can use the bot" — fine for public bots, bad for personal ones.
+
+**Finding your Telegram user ID:** message [@userinfobot](https://t.me/userinfobot).
+
+Denied attempts are logged so you can see who tried and decide whether to whitelist them:
+
+```text
+denied: user_id=999888777 username="somebody" chat=999888777
+```
 
 ## Testing
 
@@ -131,6 +170,24 @@ go test ./internal/waze -v
 ```
 
 ## Changelog
+
+### Version 1.3 (2026-05-16) - Place-Name Resolution
+
+#### New Features
+
+1. **Resolve any Google Maps link** ⭐
+   - Place URLs without coordinates (e.g. `/maps/place/Bubble+Park`) are now supported
+   - Plain-text addresses (e.g. `Sea Breeze 2, Alkinoou 14`) are accepted in chat
+   - Resolution uses the Google Geocoding API
+2. **New `geocoder` package** with in-memory LRU-style cache to minimize API calls
+3. **Refactored `mapsparser`**
+   - `Parse(ctx, input) Result` returns either coordinates or a search query
+   - Now context-aware with proper HTTP timeouts and User-Agent
+4. **Graceful degradation**: if `GOOGLE_API_KEY` is not set, the bot still handles coordinate-bearing links
+
+#### Config
+
+- New env vars: `GOOGLE_API_KEY`, `GEOCODER_LANGUAGE`, `GEOCODER_REGION`
 
 ### Version 1.2 (2026-01-19) - Bidirectional Link Generation
 
