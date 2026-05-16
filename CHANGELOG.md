@@ -1,5 +1,70 @@
 # Changelog - Google Maps ↔️ Waze Bot
 
+## [1.4.0] - 2026-05-17
+
+### 🔒 Security
+
+#### User allow-list
+
+The bot now supports restricting interaction to a configured set of Telegram user IDs. Recommended for any personal deployment.
+
+- New env var **`ALLOWED_USER_IDS`** — comma-separated list of Telegram user IDs (e.g. `41928771,123456789`)
+- Empty value preserves legacy behavior (everyone allowed), with a startup warning
+- Denied attempts are logged as `denied: user_id=... username=... chat=...` so you can decide whether to whitelist a new user
+- Anonymous senders (channels, edited messages without `From`) are rejected when the allow-list is non-empty
+
+### 🐛 Fixes
+
+- **UTF-16 offset bug in URL extraction**
+  - `entity.Offset/Length` from Telegram are UTF-16 code units, but Go strings are byte-indexed; slicing `msg.Text` directly corrupted URLs preceded by non-ASCII text (e.g. Cyrillic)
+  - URLs are now extracted via regex over the message text; `text_link` entities still use `entity.URL` directly
+  - Trailing punctuation (`)`, `.`, `,`, `;`, `!`, `?`, `]`) is stripped from regex matches
+  - Duplicate URLs from entities + regex are deduplicated
+
+### 🧪 Tests
+
+- New regression test for Cyrillic-before-URL UTF-16 case
+- New unit tests for `parseUserIDs` (config) and `isAllowed` (bot)
+
+---
+
+## [1.3.0] - 2026-05-16
+
+### ⭐ New Features
+
+#### Place-Name Resolution via Google Geocoding API
+
+The bot now handles **any** Google Maps link, not only those with coordinates baked in.
+
+- **Place URLs without coordinates** (e.g. `https://www.google.com/maps/place/Bubble+Park`) are resolved through the Google Geocoding API
+- **Plain-text addresses** in chat (e.g. `Sea Breeze 2, Alkinoou 14`) are accepted and resolved
+- **In-memory cache**: identical queries hit the API only once
+
+### 🆕 Added
+
+- New `internal/geocoder` package — Google Geocoding API client with `WithLanguage` / `WithRegion` / `WithEndpoint` options
+- New env vars:
+  - `GOOGLE_API_KEY` — required for place-name resolution
+  - `GEOCODER_LANGUAGE` — language hint (e.g. `en`, `ru`)
+  - `GEOCODER_REGION` — ccTLD region bias (e.g. `cy`, `us`)
+
+### 🔧 Refactored
+
+- `mapsparser.Parse(ctx, input)` now returns `Result{Lat, Lon, Query}` — either coordinates or a search query
+- `expandShortURL` is now context-aware with a 15s timeout and a browser User-Agent
+- `bot.Run(token, geocoder)` accepts an optional geocoder; nil disables place-name resolution
+
+### 🧪 Tests
+
+- **+22 new tests** covering geocoder (mocked HTTP), query extraction, `processInput` orchestration
+- All tests pass under `go test -race ./...`
+
+### 🛡️ Graceful Degradation
+
+If `GOOGLE_API_KEY` is not set, the bot logs a warning at startup and continues working for coordinate-bearing links only — the help message tells users why place names didn't resolve.
+
+---
+
 ## [1.2.1] - 2026-01-19
 
 ### 🆕 Added

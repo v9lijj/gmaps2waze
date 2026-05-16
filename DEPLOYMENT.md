@@ -1,5 +1,27 @@
 # 🚀 Deployment Guide
 
+## Environment Variables
+
+| Variable             | Required | Default | Description |
+| -------------------- | -------- | ------- | ----------- |
+| `TELEGRAM_BOT_TOKEN` | **yes**  | —       | Token from [@BotFather](https://t.me/botfather). The bot will fail to start without it. |
+| `GOOGLE_API_KEY`     | no       | empty   | Google Geocoding API key. Required to resolve Google Maps links **without coordinates** (place-name URLs and plain-text addresses). If absent, the bot still works for coord-bearing links. |
+| `GEOCODER_LANGUAGE`  | no       | empty   | Two-letter language hint for Geocoding results (e.g. `en`, `ru`). |
+| `GEOCODER_REGION`    | no       | empty   | ccTLD region bias for Geocoding (e.g. `cy`, `us`). Helps disambiguate place names. |
+| `ALLOWED_USER_IDS`   | no       | empty   | **Comma-separated** Telegram user IDs allowed to interact with the bot. Empty value = no restriction (bot replies to everyone — not recommended for personal use). Find your ID via [@userinfobot](https://t.me/userinfobot). |
+
+> ⚠️ **Security tip:** for a personal bot, always set `ALLOWED_USER_IDS`. Without it, anyone who finds the bot's username can send queries, which spends your Geocoding API quota.
+
+### Sample `.env`
+
+```env
+TELEGRAM_BOT_TOKEN=123456:AAA...
+GOOGLE_API_KEY=AIza...
+GEOCODER_LANGUAGE=en
+GEOCODER_REGION=cy
+ALLOWED_USER_IDS=41928771,123456789
+```
+
 ## First Deployment
 
 ### Step 1: Repository Preparation
@@ -31,8 +53,8 @@ git push origin main
 
 ```bash
 # Create release tag
-git tag -a v1.2.1 -m "Release v1.2.1 - European format support"
-git push origin v1.2.1
+git tag -a v1.4.0 -m "Release v1.4.0 - User allow-list + Place-name resolution"
+git push origin v1.4.0
 ```
 
 ### Step 4: Monitor Build
@@ -51,13 +73,27 @@ git push origin v1.2.1
 
 ```bash
 # On your server
-docker pull ghcr.io/v9lijj/gmaps2waze:1.2.1
+docker pull ghcr.io/v9lijj/gmaps2waze:1.4.0
 
 docker run -d \
   --name gmaps2waze \
   -e TELEGRAM_BOT_TOKEN=your_token \
+  -e GOOGLE_API_KEY=your_geocoding_key \
+  -e GEOCODER_LANGUAGE=en \
+  -e GEOCODER_REGION=cy \
+  -e ALLOWED_USER_IDS=41928771 \
   --restart unless-stopped \
-  ghcr.io/v9lijj/gmaps2waze:1.2.1
+  ghcr.io/v9lijj/gmaps2waze:1.4.0
+```
+
+Or, cleaner, mount a `.env` file:
+
+```bash
+docker run -d \
+  --name gmaps2waze \
+  --env-file /path/to/.env \
+  --restart unless-stopped \
+  ghcr.io/v9lijj/gmaps2waze:1.4.0
 ```
 
 #### Option B: Docker Compose
@@ -66,8 +102,14 @@ docker run -d \
 # Create docker-compose.yml
 curl -O https://raw.githubusercontent.com/v9lijj/gmaps2waze/main/docker-compose.yml
 
-# Create .env
-echo "TELEGRAM_BOT_TOKEN=your_token" > .env
+# Create .env (see "Environment Variables" section above for full list)
+cat > .env <<EOF
+TELEGRAM_BOT_TOKEN=your_token
+GOOGLE_API_KEY=your_geocoding_key
+GEOCODER_LANGUAGE=en
+GEOCODER_REGION=cy
+ALLOWED_USER_IDS=41928771
+EOF
 
 # Start
 docker-compose up -d
@@ -82,6 +124,16 @@ docker-compose logs -f
 # Download binary (if built for release)
 # Or use Docker as above
 
+# Put secrets in a root-readable env file
+sudo tee /etc/gmaps2waze.env > /dev/null <<'EOF'
+TELEGRAM_BOT_TOKEN=your_token
+GOOGLE_API_KEY=your_geocoding_key
+GEOCODER_LANGUAGE=en
+GEOCODER_REGION=cy
+ALLOWED_USER_IDS=41928771
+EOF
+sudo chmod 600 /etc/gmaps2waze.env
+
 # Create systemd service
 sudo tee /etc/systemd/system/gmaps2waze.service << 'EOF'
 [Unit]
@@ -92,7 +144,7 @@ After=network.target
 Type=simple
 User=gmaps2waze
 WorkingDirectory=/opt/gmaps2waze
-Environment="TELEGRAM_BOT_TOKEN=your_token"
+EnvironmentFile=/etc/gmaps2waze.env
 ExecStart=/opt/gmaps2waze/gmaps2waze
 Restart=always
 RestartSec=10
@@ -144,7 +196,7 @@ docker pull ghcr.io/v9lijj/gmaps2waze:latest
 # Run new version
 docker run -d \
   --name gmaps2waze \
-  -e TELEGRAM_BOT_TOKEN=your_token \
+  --env-file /path/to/.env \
   --restart unless-stopped \
   ghcr.io/v9lijj/gmaps2waze:latest
 ```
@@ -225,7 +277,7 @@ version: '3.8'
 
 services:
   gmaps2waze:
-    image: ghcr.io/v9lijj/gmaps2waze:1.2.1
+    image: ghcr.io/v9lijj/gmaps2waze:1.4.0
     env_file: .env
     restart: always
     deploy:
@@ -263,21 +315,21 @@ docker-compose -f docker-compose.prod.yml up -d
 
 ```bash
 # Stop current
-docker stop gmaps2waze
+docker stop gmaps2waze && docker rm gmaps2waze
 
 # Run previous version
 docker run -d \
   --name gmaps2waze \
-  -e TELEGRAM_BOT_TOKEN=your_token \
+  --env-file /path/to/.env \
   --restart unless-stopped \
-  ghcr.io/v9lijj/gmaps2waze:1.2.0  # previous version
+  ghcr.io/v9lijj/gmaps2waze:1.3.0  # previous version
 ```
 
 ### With Docker Compose
 
 ```bash
 # Change version in docker-compose.yml
-image: ghcr.io/v9lijj/gmaps2waze:1.2.0
+image: ghcr.io/v9lijj/gmaps2waze:1.3.0
 
 # Restart
 docker-compose up -d
@@ -317,6 +369,34 @@ docker exec gmaps2waze ping -c 3 api.telegram.org
 # Check DNS
 docker exec gmaps2waze nslookup api.telegram.org
 ```
+
+### Bot Ignores My Messages
+
+If the bot silently drops messages, you may not be in `ALLOWED_USER_IDS`.
+
+```bash
+# Look for "denied" entries in the logs
+docker logs gmaps2waze 2>&1 | grep denied
+# Sample line:
+#   denied: user_id=41928771 username="yourname" chat=12345
+```
+
+Copy the `user_id` from the log line and add it to `ALLOWED_USER_IDS` in your `.env`, then restart:
+
+```bash
+docker restart gmaps2waze
+```
+
+### Place-Name Resolution Fails
+
+If `/maps/place/...` links or plain-text addresses return a help message instead of a Waze link:
+
+1. Check `GOOGLE_API_KEY` is set: `docker exec gmaps2waze env | grep GOOGLE_API_KEY`
+2. Verify the key is enabled for **Geocoding API** in [GCP Console → Maps Platform](https://console.cloud.google.com/google/maps-apis)
+3. Check the logs for `geocoding failed for ...`:
+   - `REQUEST_DENIED` → key not authorized for Geocoding API, or restricted to wrong IP
+   - `ZERO_RESULTS` → query was too vague; the bot can't help here
+   - `OVER_QUERY_LIMIT` → you exceeded the 10 000 free monthly calls (set a budget alert in GCP)
 
 ## Production Monitoring
 
